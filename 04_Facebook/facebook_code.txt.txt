@@ -1,0 +1,48 @@
+import pandas as pd 
+import numpy as np
+
+# --- Load Data ---
+fb = pd.read_csv("fb.csv")
+newfb = pd.read_csv("newfb.csv")
+
+# Basic Data Inspection
+print(type(fb))
+print(f"Original Data Shape: {fb.shape}")
+print(f"New Data Shape: {newfb.shape}")
+print(fb.head())
+
+# --- a. Create Data Subsets ---
+# Subset by rows and columns using iloc (Rows 2-9, Columns 1-4)
+subset_row_col = fb.iloc[2:10, 1:5]
+
+# Subset by specific column names
+subset_columns = fb[['Type', 'like', 'comment']]
+
+# Subset based on conditions (Filtering)
+# Creating 'Z': posts with more than 100 likes and more than 40 shares
+Z = fb[(fb['like'] > 100) & (fb['share'] > 40)]
+
+# --- b. Merge Data ---
+# Merging the two dataframes vertically using concat
+merged = pd.concat([fb, newfb])
+
+# --- c. Sort Data ---
+# Sorting the subset Z by 'comment' in descending order
+sorted_data = Z.sort_values(by='comment', ascending=False)
+
+# --- d. Transposing Data ---
+# Flipping rows and columns of the subset
+transposed_data = Z.T
+
+# --- e. Shape and Reshape Data ---
+# Reshaping data using melt (Turning wide format to long format)
+reshaped_data = Z.melt(id_vars=['Type'], value_vars=['like', 'comment'])
+
+# --- f. Exporting Data ---
+# Saving the processed subset to local files
+Z.to_csv('output.csv', index=False)
+Z.to_html('output.html', index=False)
+
+# Display final shapes
+print(f"Final Merged Shape: {merged.shape}")
+print(f"Reshaped Data Head:\n{reshaped_data.head()}")

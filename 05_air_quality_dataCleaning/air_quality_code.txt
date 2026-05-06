@@ -1,0 +1,70 @@
+import pandas as pd
+import numpy as np
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, MinMaxScaler, Binarizer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+import matplotlib.pyplot as plt
+
+# --- Load Data ---
+air = pd.read_csv('airquality.csv')
+
+# --- Data Exploration & Summary ---
+print("Dataset Shape:", air.shape)
+print(air.head())
+print("\nMissing Values per Column:\n", air.isnull().sum())
+print("\nSummary Statistics:\n", air.describe())
+
+# --- Handling Missing Values ---
+# Option 1: Drop rows with any missing data
+# A_dropped = air.dropna()
+
+# Option 2: Forward Fill (using the previous row's value)
+air_filled = air.ffill()
+
+# Option 3: Simple Imputer (filling missing values with the mean)
+imp = SimpleImputer(missing_values=np.nan, strategy='mean')
+air_imputed_array = imp.fit_transform(air)
+A = pd.DataFrame(air_imputed_array, columns=air.columns)
+
+# --- Data Transformation & Scaling ---
+# 1. Standard Scaling (Mean = 0, Std Dev = 1)
+scaler_std = StandardScaler()
+scaled_std = scaler_std.fit_transform(A)
+
+# 2. Min-Max Scaling (Range 0 to 1)
+scaler_mm = MinMaxScaler()
+scaled_mm = scaler_mm.fit_transform(A)
+
+# 3. Binarization (Values > 0.5 become 1, others 0)
+bin_model = Binarizer(threshold=0.5)
+binary_data = bin_model.fit_transform(scaled_mm)
+
+# --- Linear Regression Model ---
+# Predicting 'Temp' based on 'Ozone'
+X = A[['Ozone']]
+Y = A['Temp']
+
+# Split data: 80% Training, 20% Testing
+X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.20, random_state=42)
+
+model = LinearRegression()
+model.fit(X_train, Y_train)
+
+# Model Evaluation
+accuracy = model.score(X_test, Y_test) * 100
+print(f"\nModel Accuracy: {accuracy:.2f}%")
+
+# Prediction for a specific Ozone level
+test_val = 128
+prediction = model.predict([[test_val]])
+print(f"Predicted Temp for Ozone {test_val}: {prediction[0]:.2f}")
+
+# --- Visualization ---
+plt.scatter(X, Y, color='blue', label='Data Points')
+plt.plot(X, model.predict(X), color='red', label='Regression Line')
+plt.xlabel("Ozone")
+plt.ylabel("Temperature")
+plt.title("Ozone vs Temperature")
+plt.legend()
+plt.show()

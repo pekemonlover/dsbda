@@ -1,0 +1,462 @@
+Interminal run for the safe mode:
+
+sudo -u hdfs dfsadmin -safemode leave
+
+
+🔥 STEP 1: Create CSV File
+Open terminal:
+
+nano flights.csv
+
+
+🔹 Add This Data
+101,indigo,delhi,mumbai,5000
+102,air_india,pune,delhi,4500
+103,vistara,delhi,bangalore,6200
+104,indigo,pune,agra,8500
+
+🔹 Save File
+
+Press:  CTRL + O
+	ENTER
+	CTRL + X
+
+
+🔥 STEP 2: Check File Content
+
+cat flights.csv
+
+
+🔥 STEP 3: Create HDFS Directory
+
+hdfs dfs -mkdir -p /user/hive/flight_data
+
+
+🔥 STEP 4: Upload CSV to HDFS
+
+hdfs dfs -put -f flights.csv /user/hive/flight_data
+
+
+🔥 STEP 5: Verify HDFS File
+
+hdfs dfs -ls /user/hive/flight_data
+
+
+
+-------------------------------------------------
+
+🔥 STEP 6: Start Hive
+
+hive
+
+
+
+🔥 STEP 7: Create External Hive Table
+
+
+CREATE EXTERNAL TABLE flight_ext (
+  flight_id INT,
+  airline STRING,
+  source STRING,
+  destination STRING,
+  price INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+LOCATION '/user/hive/flight_data';
+
+
+🔥 STEP 8: View External Table Data
+
+SELECT * FROM flight_ext;
+
+
+🔥 STEP 9: Create Managed Hive Table
+
+CREATE TABLE flight_managed AS
+SELECT * FROM flight_ext;
+
+
+🔥 STEP 10: View Managed Table
+
+SELECT * FROM flight_managed;
+
+
+🔥 STEP 11: Exit Hive
+
+exit;
+-------------------------------------------------------
+
+
+🔥 STEP 12: Start HBase Services
+
+sudo service zookeeper-server start
+
+sudo service hbase-master restart
+
+sudo service hbase-regionserver restart
+
+
+🔥 STEP 13: Open HBase Shell
+
+hbase shell
+
+
+🔥 STEP 14: Create HBase Table
+
+create 'flight_hbase', 'info'
+
+
+🔥 STEP 15: Exit HBase
+
+exit
+
+------------------------------------------------------
+
+🔥 STEP 16: Open Hive Again
+
+hive
+
+
+🔥 STEP 17: Create Hive-HBase External Table
+
+CREATE EXTERNAL TABLE hive_hbase_flight (
+    key INT,
+    flight_id INT,
+    airline STRING,
+    source STRING,
+    destination STRING,
+    price INT
+)
+STORED BY 'org.apache.hadoop.hive.hbase.HBaseStorageHandler'
+
+WITH SERDEPROPERTIES (
+"hbase.columns.mapping"=":key,info:flight_id,info:airline,info:source,info:destination,info:price"
+)
+
+TBLPROPERTIES (
+"hbase.table.name"="flight_hbase"
+);
+
+
+
+🔥 STEP 18: Load Hive Data into HBase
+
+
+INSERT INTO TABLE hive_hbase_flight
+
+SELECT flight_id,
+       flight_id,
+       airline,
+       source,
+       destination,
+       price
+
+FROM flight_managed;
+
+
+
+🔥 STEP 19: Exit Hive
+
+exit;
+
+
+----------------------------------------------------
+
+
+🔥 STEP 20: Verify HBase Data
+
+hbase shell
+
+
+🔹 Scan Table
+
+scan 'flight_hbase'
+
+
+🔥 STEP 21: Exit HBase
+
+
+exit
+
+
+-------------------------------------------------------
+
+
+🔥 STEP 22: Open Hive Again
+
+hive
+
+
+
+🔥 STEP 23: Create Airline Information Table
+
+CREATE TABLE airline_info (
+    airline STRING,
+    country STRING
+);
+
+
+
+🔥 STEP 24: Insert Airline Data
+
+INSERT INTO airline_info VALUES
+('indigo','India'),
+('air_india','India'),
+('vistara','India');
+
+
+
+🔥 STEP 25: View Airline Table
+
+SELECT * FROM airline_info;
+
+
+
+🔥 STEP 26: INNER JOIN
+
+
+SELECT flight_managed.flight_id,
+       flight_managed.airline,
+       airline_info.country
+
+FROM flight_managed
+
+JOIN airline_info
+
+ON flight_managed.airline = airline_info.airline;
+
+
+
+🔥 STEP 27: LEFT OUTER JOIN
+
+
+SELECT flight_managed.flight_id,
+       flight_managed.airline,
+       airline_info.country
+
+FROM flight_managed
+
+LEFT OUTER JOIN airline_info
+
+ON flight_managed.airline = airline_info.airline;
+
+
+
+🔥 STEP 28: FULL OUTER JOIN
+
+SELECT flight_managed.flight_id,
+       flight_managed.airline,
+       airline_info.country
+
+FROM flight_managed
+
+FULL OUTER JOIN airline_info
+
+ON flight_managed.airline = airline_info.airline;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+----------------------------------------------------
+
+don't see this(EXTRA CODE PLEASE SKIP THIS)
+
+
+nano flights.csv
+101,indigo,delhi,mumbai,5000
+102,air_india,pune,delhi,4500
+103,vistara,delhi,bangalore,6200
+104,indigo,pune,agra,8500
+cat flights.csv
+hdfs dfs -mkdir -p /user/hive/flight_data
+hdfs dfs -put -f flights.csv /user/hive/flight_data
+hdfs dfs -ls /user/hive/flight_data
+hive
+CREATE EXTERNAL TABLE flight_ext (
+  flight_id INT,
+  airline STRING,
+  source STRING,
+  destination STRING,
+  price INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION '/user/hive/flight_data';
+SELECT * FROM flight_ext;
+CREATE TABLE flight_managed AS
+SELECT * FROM flight_ext;
+exit;
+sudo service zookeeper-server start
+sudo service hbase-master restart
+sudo service hbase-regionserver restart
+hbase shell
+create 'flight_hbase', 'info'
+exit
+hive
+CREATE EXTERNAL TABLE hive_hbase_flight (
+  key INT,
+  flight_id INT,
+  airline STRING,
+  source STRING,
+  destination STRING,
+  price INT
+)
+STORED BY 'org.apache.hadoop.hive.hbase.HBaseStorageHandler'
+WITH SERDEPROPERTIES (
+  "hbase.columns.mapping"=":key,info:flight_id,info:airline,info:source,info:destination,info:price"
+)
+TBLPROPERTIES ("hbase.table.name"="flight_hbase");
+INSERT INTO TABLE hive_hbase_flight
+SELECT flight_id, flight_id, airline, source, destination, price
+FROM flight_managed;
+hbase shell
+scan 'flight_hbase'
+CREATE TABLE airline_info (
+  airline STRING,
+  country STRING
+);
+
+INSERT INTO airline_info VALUES
+('indigo','India'),
+('air_india','India'),
+('vistara','India');
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+LEFT OUTER JOIN airline_info a
+ON f.airline = a.airline;
+SELECT f.flight_id, f.airline, a.country
+FROM flight_managed f
+FULL OUTER JOIN airline_info a
+ON f.airline = a.airline;
+
+
+
+-----------------------------------------------
+
+
+
+🗄️ 1. Create Database
+CREATE DATABASE flight_db;
+USE flight_db;
+
+
+📊 2. Create flight_data Table (from your image)
+CREATE TABLE flight_data(
+    year INT,
+    month INT,
+    day INT,
+    origin STRING,
+    dest STRING,
+    dep_delay INT,
+    arr_delay INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE;
+
+
+📂 3. Load Data into flight_data
+LOAD DATA LOCAL INPATH '/home/cloudera/flight.csv'
+OVERWRITE INTO TABLE flight_data;
+
+
+
+📊 4. Create External Table airport_data
+CREATE EXTERNAL TABLE airport_data(
+    name STRING,
+    country STRING,
+    city STRING,
+    code STRING
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION '/flight_data_dir';
+
+
+after step 4-> 
+hdfs dfs -put airports.csv /flight_data_dir
+
+
+🔍 6. Queries (as in your notebook)
+
+
+a) Join Query
+SELECT a.name, COUNT(*)
+FROM flight_data f
+JOIN airport_data a
+ON f.origin = a.code
+GROUP BY a.name;
+
+
+b) Average Delay
+SELECT a.name, AVG(f.dep_delay)
+FROM flight_data f
+JOIN airport_data a
+ON f.origin = a.code
+GROUP BY a.name;
+
+c) Filter by Year
+SELECT * 
+FROM flight_data
+WHERE year = 2008;
+
+d) Create New Table
+CREATE TABLE delayed_flights AS
+SELECT * FROM flight_data
+WHERE dep_delay > 0;
+
+
+
+after step 4-> 
+hdfs dfs -put airports.csv /flight_data_dir
+

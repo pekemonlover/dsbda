@@ -1,0 +1,58 @@
+# pip install requests beautifulsoup4 pandas lxml
+
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+
+
+url = "https://books.toscrape.com"
+
+#Sending request to website
+response = requests.get(url)
+
+print(f"Status Code: {response.status_code}")
+
+if(response.status_code == 200):
+    print("Page Fetched Successfully...")
+else:
+    print("Failes to fetch page. Check the URL...")
+
+
+
+
+
+
+#Parse HTML
+soup = BeautifulSoup(response.text, "lxml")
+products = soup.select("article.product_pod")
+
+
+
+
+
+
+data = []
+for p in products:
+    name = p.select_one("h3 a")["title"]
+    price = p.select_one(".price_color").text
+    avail = p.select_one(".availability").text.strip()
+
+    data.append([name, price, avail])
+    
+for d in data:
+    print(d)
+
+
+
+
+
+# pandas CSV export (your style)
+
+df = pd.DataFrame(data, columns=["Name", "Price", "Availability"])
+df.to_csv("book_data.csv", index=False)
+
+print("Saved to products.csv")
+df
+
+
